@@ -99,11 +99,17 @@ const albumArt = document.getElementById('album-art');
 const songName = document.getElementById('song-name');
 const artistName = document.getElementById('artist-name');
 const albumName = document.getElementById('album-name');
+const progressContainer = document.getElementById('spotify-progress-container');
 const elapsedEl = document.getElementById('time-elapsed');
 const remainingEl = document.getElementById('time-remaining');
 const fill = document.getElementById('progress-fill');
 
 let currentSpotify = null;
+// last presence payload that loaded fine, so stats.fm can re-render the card
+let lastPresence = null;
+let presenceFailed = false;
+// newest stream from stats.fm, shown in the activity card when nothing is live
+let lastPlayed = null;
 
 function formatTime(seconds) {
   const safe = Math.max(0, Math.floor(seconds));
@@ -189,7 +195,11 @@ function renderActivity(data) {
     if (songName) songName.textContent = spotify.song || '';
     if (artistName) artistName.textContent = spotify.artist || '';
     if (albumName) albumName.textContent = spotify.album || '';
-    if (albumArt && spotify.album_art_url) albumArt.src = spotify.album_art_url;
+    if (albumArt && spotify.album_art_url) {
+      albumArt.src = spotify.album_art_url;
+      albumArt.hidden = false;
+    }
+    if (progressContainer) progressContainer.hidden = false;
     if (spotifyBody) spotifyBody.hidden = false;
     if (idleBox) idleBox.hidden = true;
     syncNowPlayingRow();
@@ -201,23 +211,65 @@ function renderActivity(data) {
   syncNowPlayingRow();
   if (activityTitle) activityTitle.textContent = 'Activity';
   if (spotifyBody) spotifyBody.hidden = true;
-  if (idleBox) idleBox.hidden = false;
 
   const other = (data.activities || []).find((activity) => activity.type !== 4);
   const idleTitle = document.getElementById('idle-title');
   const idleSub = document.getElementById('idle-sub');
   if (other) {
+    if (idleBox) idleBox.hidden = false;
     if (idleTitle) idleTitle.textContent = other.name || 'Activity';
     if (idleSub) idleSub.textContent = other.details || other.state || '';
-  } else {
-    const status = data.discord_status || 'offline';
-    if (idleTitle) {
-      idleTitle.textContent = status === 'offline'
-        ? 'Not online right now'
-        : 'Nothing going on right now';
-    }
-    if (idleSub) idleSub.textContent = STATUS_LABELS[status] || '';
+    return;
   }
+
+  // nothing live: fall back to the newest stream from stats.fm
+  if (renderLastPlayed()) return;
+
+  if (idleBox) idleBox.hidden = false;
+  const status = data.discord_status || 'offline';
+  if (idleTitle) {
+    idleTitle.textContent = status === 'offline'
+      ? 'Not online right now'
+      : 'Nothing going on right now';
+  }
+  if (idleSub) idleSub.textContent = STATUS_LABELS[status] || '';
+}
+
+// the newest stream from stats.fm (spotify or apple music), in the shape the card needs
+function lastStreamFromItems(items) {
+  const item = items?.[0];
+  if (!item) return null;
+  const track = item.track || {};
+  return {
+    name: track.name || '',
+    artist: trackArtists(track),
+    album: track.albums?.[0]?.name || '',
+    art: thumbUrl(track.albums?.[0]?.image || null),
+    service: item.service || '',
+    endTime: item.endTime || '',
+  };
+}
+
+function renderLastPlayed() {
+  if (!lastPlayed || !spotifyBody) return false;
+  const service = SERVICE_LABELS[lastPlayed.service];
+  const ago = lastPlayed.endTime ? timeAgo(lastPlayed.endTime) : '';
+  if (activityTitle) activityTitle.textContent = service ? `Last played on ${service}` : 'Last played';
+  if (songName) songName.textContent = lastPlayed.name;
+  if (artistName) artistName.textContent = lastPlayed.artist;
+  if (albumName) albumName.textContent = [lastPlayed.album, ago].filter(Boolean).join(' · ');
+  if (albumArt) {
+    if (lastPlayed.art) {
+      albumArt.src = lastPlayed.art;
+      albumArt.hidden = false;
+    } else {
+      albumArt.hidden = true;
+    }
+  }
+  if (progressContainer) progressContainer.hidden = true;
+  if (spotifyBody) spotifyBody.hidden = false;
+  if (idleBox) idleBox.hidden = true;
+  return true;
 }
 
 // keep the last good data on this device so outages don't blank the page
@@ -242,6 +294,7 @@ function writeCache(key, value) {
 }
 
 function renderCachedPresence() {
+  presenceFailed = true;
   const cached = readCache(PRESENCE_CACHE_KEY);
   if (!cached?.data) return;
   // presence is unknown now, so show the saved card as offline and say how old it is
@@ -281,6 +334,8 @@ async function refreshPresence() {
       const payload = await response.json();
       if (payload?.success && payload.data) {
         writeCache(PRESENCE_CACHE_KEY, { savedAt: Date.now(), data: payload.data });
+        lastPresence = payload.data;
+        presenceFailed = false;
         renderProfile(payload.data);
         renderActivity(payload.data);
         ok = true;
@@ -632,6 +687,7 @@ function renderCachedStats() {
   stopPreview();
   renderList(recentContainer, recentStatus, recentRows, 'no recent streams yet');
   renderList(topContainer, topStatus, topRows, 'no top tracks yet');
+  lastPlayed = lastStreamFromItems(cached.recent || []);
   lastRecentSignature = null;
   lastTopSignature = null;
   statsFromCache = true;
@@ -719,6 +775,8 @@ async function loadStats(silent = false) {
       clearStatus(topStatus);
     }
 
+    lastPlayed = lastStreamFromItems(recentItems);
+    if (lastPresence && !presenceFailed) renderActivity(lastPresence);
     syncNowPlayingRow();
     applyFilter();
   } catch (error) {
