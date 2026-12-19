@@ -465,6 +465,28 @@ a { color: inherit; }
 
 .spotify-card .card-title { color: #f2f3f5; }
 
+/* small freshness hint in the activity header: "not live", "last checked …" */
+.activity-note {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 55%;
+}
+
+.activity-note::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f0b232;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
 .activity-idle {
   display: flex;
   align-items: center;
