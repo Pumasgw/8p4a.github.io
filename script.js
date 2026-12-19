@@ -318,12 +318,15 @@ function renderCachedPresence() {
 }
 
 let presenceTimer = null;
+// a short discord session can come and go between checks, so look often while visible
+const PRESENCE_VISIBLE_MS = 5000;
+const PRESENCE_HIDDEN_MS = 15000;
 
 async function refreshPresence() {
   // don't poll lanyard while the page isn't on screen; catch up on return
   if (document.hidden) {
     clearTimeout(presenceTimer);
-    presenceTimer = setTimeout(refreshPresence, 15000);
+    presenceTimer = setTimeout(refreshPresence, PRESENCE_HIDDEN_MS);
     return;
   }
 
@@ -349,7 +352,7 @@ async function refreshPresence() {
 
   clearTimeout(presenceTimer);
   // back off while lanyard is unhappy instead of hammering it every 15s
-  presenceTimer = setTimeout(refreshPresence, ok ? 15000 : 60000);
+  presenceTimer = setTimeout(refreshPresence, ok ? PRESENCE_VISIBLE_MS : 60000);
 }
 
 refreshPresence();
@@ -969,4 +972,3 @@ if (enterOverlay) {
     window.addEventListener(type, enterSite, { passive: true });
   });
 }
-
