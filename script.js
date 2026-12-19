@@ -134,6 +134,7 @@ function driveProgressBar(el, start, end, force = false) {
 }
 
 function renderSpotify(force = false) {
+  renderGameElapsed();
   if (!currentSpotify) return;
   const start = Number(currentSpotify.timestamps?.start) || 0;
   const end = Number(currentSpotify.timestamps?.end) || 0;
@@ -186,11 +187,104 @@ function renderProfile(data) {
 
 }
 
+const gameBody = document.getElementById('game-body');
+const gameArt = document.getElementById('game-art');
+const gameNameEl = document.getElementById('game-name');
+const gameDetailsEl = document.getElementById('game-details');
+const gameStateEl = document.getElementById('game-state');
+const activityNote = document.getElementById('activity-note');
+
+let currentGame = null;
+let lastLiveSongKey = null;
+let listCatchUpTimer = null;
+
+// when the live song changes, refresh the streams list soon so it does not lag behind
+function noteLiveSong(spotify) {
+  if (!spotify) {
+    lastLiveSongKey = null;
+    return;
+  }
+  const key = [spotify.song, spotify.artist, spotify.timestamps?.start].join('|');
+  if (key === lastLiveSongKey) return;
+  const hadSong = lastLiveSongKey !== null;
+  lastLiveSongKey = key;
+  if (!hadSong) return;
+  clearTimeout(listCatchUpTimer);
+  listCatchUpTimer = setTimeout(() => {
+    if (!document.hidden) loadStats(true);
+  }, 6000);
+}
+
+// a small line in the card header that says when the card is not live
+function setActivityNote(text) {
+  if (!activityNote) return;
+  activityNote.textContent = text || '';
+  activityNote.hidden = !text;
+}
+
+// discord serves app art itself, or through its image proxy for outside links
+function gameArtUrl(activity) {
+  const asset = activity.assets?.large_image || activity.assets?.small_image;
+  if (!asset) return null;
+  if (asset.startsWith('mp:external/')) {
+    return `https://media.discordapp.net/${asset.slice('mp:external/'.length)}`;
+  }
+  if (!activity.application_id) return null;
+  return `https://cdn.discordapp.com/app-assets/${activity.application_id}/${asset}.png`;
+}
+
+function formatElapsed(seconds) {
+  const total = Math.max(0, Math.floor(seconds));
+  const hours = Math.floor(total / 3600);
+  const mins = Math.floor((total % 3600) / 60);
+  if (hours) return `${hours}h ${mins}m`;
+  if (mins) return `${mins}m`;
+  return `${total}s`;
+}
+
+function renderGameElapsed() {
+  if (!currentGame || !gameStateEl) return;
+  const start = Number(currentGame.timestamps?.start) || 0;
+  const elapsed = start ? (Date.now() - start) / 1000 : 0;
+  const parts = [currentGame.state, elapsed ? `for ${formatElapsed(elapsed)}` : ''].filter(Boolean);
+  gameStateEl.textContent = parts.join(' · ');
+  gameStateEl.hidden = parts.length === 0;
+}
+
+// a game or other non-music activity, in the same shape as the spotify body
+function renderGame(activity) {
+  currentGame = activity;
+  if (gameNameEl) gameNameEl.textContent = activity.name || 'Activity';
+  if (gameDetailsEl) {
+    gameDetailsEl.textContent = activity.details || '';
+    gameDetailsEl.hidden = !activity.details;
+  }
+  if (gameArt) {
+    const art = gameArtUrl(activity);
+    if (art) {
+      gameArt.src = art;
+      gameArt.hidden = false;
+    } else {
+      gameArt.hidden = true;
+    }
+  }
+  renderGameElapsed();
+  if (activityTitle) activityTitle.textContent = 'Activity';
+  if (spotifyBody) spotifyBody.hidden = true;
+  if (gameBody) gameBody.hidden = false;
+  if (idleBox) idleBox.hidden = true;
+  setActivityNote('');
+}
+
 function renderActivity(data) {
   const spotify = data.listening_to_spotify ? data.spotify : null;
 
   if (spotify) {
     currentSpotify = spotify;
+    currentGame = null;
+    noteLiveSong(spotify);
+    setActivityNote('');
+    if (gameBody) gameBody.hidden = true;
     if (activityTitle) activityTitle.textContent = 'Listening to Spotify';
     if (songName) songName.textContent = spotify.song || '';
     if (artistName) artistName.textContent = spotify.artist || '';
@@ -208,6 +302,7 @@ function renderActivity(data) {
   }
 
   currentSpotify = null;
+  noteLiveSong(null);
   syncNowPlayingRow();
   if (activityTitle) activityTitle.textContent = 'Activity';
   if (spotifyBody) spotifyBody.hidden = true;
@@ -216,15 +311,20 @@ function renderActivity(data) {
   const idleTitle = document.getElementById('idle-title');
   const idleSub = document.getElementById('idle-sub');
   if (other) {
-    if (idleBox) idleBox.hidden = false;
-    if (idleTitle) idleTitle.textContent = other.name || 'Activity';
-    if (idleSub) idleSub.textContent = other.details || other.state || '';
+    renderGame(other);
     return;
   }
 
-  // nothing live: fall back to the newest stream from stats.fm
-  if (renderLastPlayed()) return;
+  currentGame = null;
+  if (gameBody) gameBody.hidden = true;
 
+  // nothing live: fall back to the newest stream from stats.fm
+  if (renderLastPlayed()) {
+    setActivityNote('not live');
+    return;
+  }
+
+  setActivityNote('');
   if (idleBox) idleBox.hidden = false;
   const status = data.discord_status || 'offline';
   if (idleTitle) {
@@ -307,10 +407,14 @@ function renderCachedPresence() {
   };
   renderProfile(offline);
   currentSpotify = null;
+  currentGame = null;
+  noteLiveSong(null);
   syncNowPlayingRow();
   if (activityTitle) activityTitle.textContent = 'Activity';
   if (spotifyBody) spotifyBody.hidden = true;
+  if (gameBody) gameBody.hidden = true;
   if (idleBox) idleBox.hidden = false;
+  setActivityNote(cached.savedAt ? `not live · last checked ${timeAgo(new Date(cached.savedAt).toISOString())}` : 'not live');
   const idleTitle = document.getElementById('idle-title');
   const idleSub = document.getElementById('idle-sub');
   if (idleTitle) idleTitle.textContent = 'Couldn’t reach Discord right now';
@@ -321,6 +425,10 @@ let presenceTimer = null;
 // a short discord session can come and go between checks, so look often while visible
 const PRESENCE_VISIBLE_MS = 5000;
 const PRESENCE_HIDDEN_MS = 15000;
+// one bad answer should not stop the checks for a whole minute
+const PRESENCE_RETRY_MS = 10000;
+// with the live socket open, a slower check is only a safety net
+const PRESENCE_BACKUP_MS = 30000;
 
 async function refreshPresence() {
   // don't poll lanyard while the page isn't on screen; catch up on return
@@ -336,11 +444,7 @@ async function refreshPresence() {
     if (response.ok) {
       const payload = await response.json();
       if (payload?.success && payload.data) {
-        writeCache(PRESENCE_CACHE_KEY, { savedAt: Date.now(), data: payload.data });
-        lastPresence = payload.data;
-        presenceFailed = false;
-        renderProfile(payload.data);
-        renderActivity(payload.data);
+        applyPresence(payload.data);
         ok = true;
       }
     }
@@ -351,11 +455,84 @@ async function refreshPresence() {
   if (!ok) renderCachedPresence();
 
   clearTimeout(presenceTimer);
-  // back off while lanyard is unhappy instead of hammering it every 15s
-  presenceTimer = setTimeout(refreshPresence, ok ? PRESENCE_VISIBLE_MS : 60000);
+  // retry soon after a miss; with the socket open the slower backup check is enough
+  const next = ok ? (socketReady ? PRESENCE_BACKUP_MS : PRESENCE_VISIBLE_MS) : PRESENCE_RETRY_MS;
+  presenceTimer = setTimeout(refreshPresence, next);
+}
+
+// one place for fresh presence, whether it came from the socket or a fetch
+function applyPresence(data) {
+  writeCache(PRESENCE_CACHE_KEY, { savedAt: Date.now(), data });
+  lastPresence = data;
+  presenceFailed = false;
+  renderProfile(data);
+  renderActivity(data);
+}
+
+// ── live socket: a new song shows at once, not after the next check ──
+let presenceSocket = null;
+let heartbeatId = null;
+let socketReady = false;
+let socketRetryMs = 2000;
+
+// the socket may send one presence or a map of them; take the one we need
+function pickPresence(payload) {
+  if (!payload) return null;
+  if (payload.discord_user) return payload;
+  return Object.values(payload).find((entry) => entry && entry.discord_user) || null;
+}
+
+function connectPresenceSocket() {
+  if (!('WebSocket' in window)) return;
+  let socket;
+  try {
+    socket = new WebSocket('wss://api.lanyard.rest/socket');
+  } catch (error) {
+    return;
+  }
+  presenceSocket = socket;
+
+  socket.addEventListener('open', () => {
+    socketReady = true;
+    socketRetryMs = 2000;
+  });
+
+  socket.addEventListener('message', (event) => {
+    let message;
+    try {
+      message = JSON.parse(event.data);
+    } catch (error) {
+      return;
+    }
+    if (message.op === 1) {
+      const interval = Number(message.d?.heartbeat_interval) || 30000;
+      socket.send(JSON.stringify({ op: 2, d: { subscribe_to_ids: [DISCORD_ID] } }));
+      clearInterval(heartbeatId);
+      heartbeatId = setInterval(() => {
+        if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ op: 3 }));
+      }, interval);
+      return;
+    }
+    if (message.op !== 0) return;
+    const presence = pickPresence(message.d);
+    if (presence) applyPresence(presence);
+  });
+
+  socket.addEventListener('close', () => {
+    socketReady = false;
+    clearInterval(heartbeatId);
+    heartbeatId = null;
+    presenceSocket = null;
+    // retry soon at first, then slower; polling keeps the card fresh meanwhile
+    setTimeout(connectPresenceSocket, socketRetryMs);
+    socketRetryMs = Math.min(socketRetryMs * 2, 30000);
+  });
+
+  socket.addEventListener('error', () => socket.close());
 }
 
 refreshPresence();
+connectPresenceSocket();
 
 // ── stats.fm (live listening stats) ─────────────────────────
 // one stats.fm account per service: Spotify-linked, then Apple Music-linked
