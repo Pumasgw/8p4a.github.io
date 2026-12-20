@@ -123,7 +123,7 @@ function formatTime(seconds) {
 function driveProgressBar(el, start, end, force = false) {
   if (!el || !start || !end || end <= start) return;
   const key = `${start}|${end}`;
-  // hidden elements (tab switch, search filter) drop their animation; restart it when they return
+  // hidden elements (tab switch) drop their animation; restart it when they return
   if (!force && el.dataset.progressKey === key && el.getAnimations().length) return;
   el.dataset.progressKey = key;
   const total = (end - start) / 1000;
@@ -636,7 +636,6 @@ function buildSongRow(options) {
   const row = document.createElement('div');
   row.className = 'song-item';
   if (endTime) row.dataset.endTime = endTime;
-  row.dataset.search = [track.name, artists, track.albums?.[0]?.name].filter(Boolean).join(' ').toLowerCase();
 
   const artWrapper = document.createElement('div');
   artWrapper.className = 'song-album-art-wrapper';
@@ -758,7 +757,6 @@ function syncNowPlayingRow() {
   nowPlayingKey = key;
   recentContainer.insertBefore(buildNowPlayingRow(currentSpotify), recentContainer.firstChild);
   if (recentStatus) recentStatus.hidden = true;
-  applyFilter();
 }
 
 function renderList(container, statusEl, rows, emptyMessage) {
@@ -766,15 +764,13 @@ function renderList(container, statusEl, rows, emptyMessage) {
   // a background refresh shouldn't yank the scroll position out from under you
   const scrollTop = container.scrollTop;
   container.querySelectorAll('.song-item').forEach((item) => item.remove());
-  const empty = container.querySelector('.empty-state');
-  rows.forEach((row) => container.insertBefore(row, empty));
+  rows.forEach((row) => container.appendChild(row));
   container.scrollTop = scrollTop;
 
   if (statusEl) {
     statusEl.textContent = rows.length ? '' : emptyMessage;
     statusEl.hidden = rows.length > 0;
   }
-  if (empty) empty.hidden = true;
 }
 
 function newestFirst(items) {
@@ -958,7 +954,6 @@ async function loadStats(silent = false) {
     lastPlayed = lastStreamFromItems(recentItems);
     if (lastPresence && !presenceFailed) renderActivity(lastPresence);
     syncNowPlayingRow();
-    applyFilter();
   } catch (error) {
     statsFailures += 1;
     // one silent miss keeps the live list up; a real outage falls back to saved songs
@@ -1022,46 +1017,7 @@ if (toggle) {
       incoming.style.opacity = '0';
       renderSpotify(true);
       requestAnimationFrame(() => { incoming.style.opacity = '1'; });
-      applyFilter();
     }, 150);
-  });
-}
-
-// ── search ─────────────────────────────────────────────────
-const searchInput = document.getElementById('song-search-input');
-const clearBtn = document.getElementById('clear-search-btn');
-
-function applyFilter() {
-  const query = (searchInput?.value || '').trim().toLowerCase();
-  const list = showingTop ? topList : recentList;
-  if (!list) return;
-
-  const items = list.querySelectorAll('.song-item');
-  let visible = 0;
-
-  items.forEach((item) => {
-    const haystack = (item.dataset.search || item.textContent).toLowerCase();
-    const match = query === '' || haystack.includes(query);
-    item.hidden = !match;
-    if (match) visible += 1;
-  });
-
-  const empty = list.querySelector('.empty-state');
-  if (empty) empty.hidden = visible !== 0 || items.length === 0;
-
-  if (clearBtn) clearBtn.classList.toggle('visible', query.length > 0);
-}
-
-if (searchInput) {
-  searchInput.addEventListener('input', applyFilter);
-}
-
-if (clearBtn) {
-  clearBtn.addEventListener('click', () => {
-    if (!searchInput) return;
-    searchInput.value = '';
-    searchInput.focus();
-    applyFilter();
   });
 }
 
