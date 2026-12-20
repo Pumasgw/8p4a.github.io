@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="views.css" />
   <script src="script.js" defer></script>
   <script src="views.js" defer></script>
+  <script src="albums.js" defer></script>
+  <script src="extras.js" defer></script>
 </head>
 <body>
   <div class="enter-overlay" id="enter-overlay" role="button" tabindex="0" aria-label="Press anywhere to enter">
@@ -131,6 +133,8 @@
             <p>i love indie music, mostly rock. i also enjoy gaming, coding, and maybe you &gt;.&lt;</p>
           </div>
 
+          <p class="about-habits" id="about-habits" hidden></p>
+
           <!-- ── badges + visitor counter ─────────────────────────── -->
           <footer class="badge-strip" aria-label="Site badges">
             <img class="badge-gif" src="gifs/1.gif" width="88" height="31" alt="" loading="lazy" decoding="async" />
@@ -164,6 +168,7 @@
               <button type="button" class="view-tab interactive-title is-active" data-view="recent" aria-pressed="true">Recent</button>
               <button type="button" class="view-tab interactive-title" data-view="top" aria-pressed="false">Top</button>
               <button type="button" class="view-tab interactive-title" data-view="artists" aria-pressed="false">Artists</button>
+              <button type="button" class="view-tab interactive-title" data-view="albums" aria-pressed="false">Albums</button>
             </span>
           </h2>
           <div class="controls-group">
@@ -184,6 +189,11 @@
           </div>
         </div>
 
+        <div class="week-chart" id="week-chart" hidden>
+          <div class="week-bars" id="week-bars"></div>
+          <span class="week-caption">last 7 days</span>
+        </div>
+
         <div id="songs-list-wrapper">
           <div id="recent-songs-container">
             <div class="list-status" id="recent-status">loading ken's music…</div>
@@ -198,6 +208,11 @@
           <div id="artists-container" style="display: none; opacity: 0;">
             <div class="list-status" id="artists-status">loading top artists…</div>
             <div class="empty-state" id="artists-empty" hidden>no artists match your search</div>
+          </div>
+
+          <div id="albums-container" style="display: none; opacity: 0;">
+            <div class="list-status" id="albums-status">loading top albums…</div>
+            <div class="empty-state" id="albums-empty" hidden>no albums match your search</div>
           </div>
         </div>
       </div>
