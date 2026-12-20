@@ -1,0 +1,45 @@
+/* extras layered on top of styles.css: the three stream views,
+   the artists list, and the custom status line */
+
+/* ── stream views: recent / top / artists ─────────────────── */
+.view-tabs {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+.view-tab.is-active { color: var(--text-main); }
+
+/* the artists list scrolls like the other two lists */
+#artists-container {
+  height: 280px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding-right: 10px;
+  flex-grow: 1;
+  transition: opacity 0.3s ease-in-out;
+  scrollbar-width: thin;
+  scrollbar-color: #4e5058 #1a1a1a;
+}
+
+#artists-container::-webkit-scrollbar { width: 6px; }
+#artists-container::-webkit-scrollbar-track { background: #1a1a1a; border-radius: 3px; }
+#artists-container::-webkit-scrollbar-thumb { background: #4e5058; border-radius: 3px; }
+
+/* artists get a round picture, like a profile shot */
+.artist-item .song-album-art { border-radius: 50%; }
+
+/* ── custom status line in the activity card ──────────────── */
+.idle-text { min-width: 0; }
+.idle-title, .idle-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.custom-status-emoji { width: 16px; height: 16px; margin-right: 5px; vertical-align: -3px; }
+
+/* phones scroll as one piece, so drop the inner scroll box */
+@media (max-width: 768px) {
+  #artists-container {
+    height: auto;
+    max-height: none;
+    overflow-y: visible;
+    padding-right: 0;
+  }
+}
