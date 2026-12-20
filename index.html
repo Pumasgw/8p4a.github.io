@@ -157,7 +157,13 @@
 
       <div class="section-card" id="recent-songs-card">
         <div class="section-title-container">
-          <h2 class="card-title"><button type="button" id="stream-type-toggle" class="interactive-title" aria-pressed="false">Recent</button> Streams</h2>
+          <h2 class="card-title">
+            <span class="view-tabs" role="group" aria-label="Streams view">
+              <button type="button" class="view-tab interactive-title is-active" data-view="recent" aria-pressed="true">Recent</button>
+              <button type="button" class="view-tab interactive-title" data-view="top" aria-pressed="false">Top</button>
+              <button type="button" class="view-tab interactive-title" data-view="artists" aria-pressed="false">Artists</button>
+            </span>
+          </h2>
           <div class="controls-group">
             <div class="search-wrapper">
               <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
@@ -185,6 +191,11 @@
           <div id="top-songs-container" style="display: none; opacity: 0;">
             <div class="list-status" id="top-status">loading your top tracks…</div>
             <div class="empty-state" id="top-empty" hidden>no songs match your search</div>
+          </div>
+
+          <div id="artists-container" style="display: none; opacity: 0;">
+            <div class="list-status" id="artists-status">loading top artists…</div>
+            <div class="empty-state" id="artists-empty" hidden>no artists match your search</div>
           </div>
         </div>
       </div>
