@@ -3,6 +3,7 @@
 (function () {
   'use strict';
 
+  // full track: replace this URL with the full audio file when ken sends it
   var SRC = 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/6b/8d/bc/6b8dbcf9-7131-30ff-37dd-83a67da1aa88/mzaf_6492926290033364035.plus.aac.p.m4a';
 
   var audio = new Audio(SRC);
@@ -37,14 +38,15 @@
     resumeTimer = setTimeout(start, 500);
   }
 
-  // a preview plays in a song row, or in the player under the activity card
+  // does a song row or the mini player show a playing preview right now?
   function previewPlaying() {
     if (document.querySelector('.play-button.playing')) return true;
     var toggle = document.getElementById('preview-toggle');
     return !!toggle && toggle.getAttribute('aria-label') === 'Pause preview';
   }
 
-  function watch() {
+  // react to previews starting/stopping without polling the page
+  function sync() {
     if (previewPlaying()) hold();
     else if (holding) release();
   }
@@ -61,9 +63,20 @@
     window.addEventListener(type, enter, { passive: true });
   });
 
+  // the mini player announces its own start/stop
   window.addEventListener('ken:previewstart', hold);
   window.addEventListener('ken:previewstop', release);
-  setInterval(watch, 300);
+
+  // song rows change a class/aria label when they play; watch those instead of a timer
+  if (typeof MutationObserver !== 'undefined') {
+    var observer = new MutationObserver(sync);
+    if (document.body) {
+      observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'aria-label'] });
+    }
+  }
+
+  // if loop ever fails to repeat, start again when the track ends
+  audio.addEventListener('ended', function () { if (!holding) start(); });
 
   window.kenAmbient = { hold: hold, release: release, audio: audio };
 })();
