@@ -82,8 +82,6 @@
   // ── stream views: recent / top / artists ─────────────────
   var artistsContainer = document.getElementById('artists-container');
   var artistsStatus = document.getElementById('artists-status');
-  var searchInput = document.getElementById('song-search-input');
-  var clearBtn = document.getElementById('clear-search-btn');
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.view-tab'));
   var lists = {
     recent: document.getElementById('recent-songs-container'),
@@ -111,35 +109,13 @@
       incoming.style.display = 'block';
       incoming.style.opacity = '0';
       requestAnimationFrame(function () { incoming.style.opacity = '1'; });
-      window.applyFilter();
     }, 150);
   }
-
-  // the search box follows the list on screen
-  window.applyFilter = function () {
-    var list = lists[view];
-    if (!list) return;
-    var query = (searchInput ? searchInput.value : '').trim().toLowerCase();
-    var items = list.querySelectorAll('.song-item');
-    var visible = 0;
-
-    items.forEach(function (item) {
-      var haystack = (item.dataset.search || item.textContent).toLowerCase();
-      var match = query === '' || haystack.indexOf(query) !== -1;
-      item.hidden = !match;
-      if (match) visible += 1;
-    });
-
-    var empty = list.querySelector('.empty-state');
-    if (empty) empty.hidden = visible !== 0 || items.length === 0;
-    if (clearBtn) clearBtn.classList.toggle('visible', query.length > 0);
-  };
 
   function buildArtistRow(item) {
     var artist = item.artist || {};
     var row = document.createElement('div');
     row.className = 'song-item artist-item';
-    row.dataset.search = (artist.name || '').toLowerCase();
 
     var wrapper = document.createElement('div');
     wrapper.className = 'song-album-art-wrapper';
@@ -219,7 +195,6 @@
       artistsStatus.hidden = false;
       artistsStatus.textContent = 'couldn’t reload — saved ' + timeAgo(new Date(cached.savedAt).toISOString());
     }
-    window.applyFilter();
     return true;
   }
 
@@ -246,7 +221,6 @@
 
       renderList(artistsContainer, artistsStatus, items.map(buildArtistRow), 'no top artists yet');
       saveArtists(items);
-      window.applyFilter();
     } catch (error) {
       if (!renderSavedArtists() && artistsStatus) {
         artistsStatus.hidden = false;
@@ -260,11 +234,6 @@
   tabs.forEach(function (tab) {
     tab.addEventListener('click', function () { showView(tab.dataset.view); });
   });
-
-  // script.js bound its own filter to the search box, so add the view-aware one
-  if (searchInput) {
-    searchInput.addEventListener('input', function () { window.applyFilter(); });
-  }
 
   var refreshBtn = document.getElementById('refresh-songs-btn');
   if (refreshBtn) refreshBtn.addEventListener('click', loadArtists);

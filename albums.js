@@ -3,8 +3,6 @@
 (function () {
   var container = document.getElementById('albums-container');
   var statusEl = document.getElementById('albums-status');
-  var searchInput = document.getElementById('song-search-input');
-  var clearBtn = document.getElementById('clear-search-btn');
   var group = document.querySelector('.view-tabs');
   if (!container) return;
 
@@ -17,8 +15,6 @@
   var CACHE_KEY = 'ken:cache:albums';
   var loading = false;
   var loaded = false;
-  // the filter from views.js, for the other three lists
-  var baseFilter = window.applyFilter;
 
   function showing() {
     return container.style.display !== 'none';
@@ -45,7 +41,6 @@
     container.style.opacity = '0';
     requestAnimationFrame(function () { container.style.opacity = '1'; });
     setActive('albums');
-    window.applyFilter();
     loadAlbums(false);
   }
 
@@ -57,7 +52,6 @@
 
     var row = document.createElement('div');
     row.className = 'song-item album-item';
-    row.dataset.search = [album.name, artists].filter(Boolean).join(' ').toLowerCase();
 
     var wrapper = document.createElement('div');
     wrapper.className = 'song-album-art-wrapper';
@@ -139,7 +133,6 @@
       statusEl.hidden = false;
       statusEl.textContent = 'couldn’t reload — saved ' + timeAgo(new Date(cached.savedAt).toISOString());
     }
-    window.applyFilter();
     return true;
   }
 
@@ -172,7 +165,6 @@
       renderList(container, statusEl, items.map(buildAlbumRow), 'no top albums yet');
       writeCache(CACHE_KEY, { savedAt: Date.now(), items: items.map(keepAlbum) });
       loaded = true;
-      window.applyFilter();
     } catch (error) {
       if (!renderSavedAlbums() && statusEl) {
         statusEl.hidden = false;
@@ -204,31 +196,8 @@
         target.style.opacity = '1';
       }
       setActive(name);
-      window.applyFilter();
     });
   }
-
-  // the search box follows the albums list too
-  window.applyFilter = function () {
-    if (!showing()) {
-      baseFilter();
-      return;
-    }
-    var query = (searchInput ? searchInput.value : '').trim().toLowerCase();
-    var items = container.querySelectorAll('.song-item');
-    var visible = 0;
-
-    items.forEach(function (item) {
-      var haystack = (item.dataset.search || item.textContent).toLowerCase();
-      var match = query === '' || haystack.indexOf(query) !== -1;
-      item.hidden = !match;
-      if (match) visible += 1;
-    });
-
-    var empty = container.querySelector('.empty-state');
-    if (empty) empty.hidden = visible !== 0 || items.length === 0;
-    if (clearBtn) clearBtn.classList.toggle('visible', query.length > 0);
-  };
 
   var refreshBtn = document.getElementById('refresh-songs-btn');
   if (refreshBtn) {
