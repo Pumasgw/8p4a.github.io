@@ -1,5 +1,5 @@
 // small extras: the tab title, row links, tag copy, tab in the address,
-// the last-7-days chart, and the habits line under About Me.
+// and the last-7-days chart.
 (function () {
   var SITE_TITLE = 'ken ;3';
 
@@ -80,7 +80,7 @@
 
   window.addEventListener('hashchange', applyHash);
 
-  // ── last 7 days + listening habits ────────────────────────
+  // ── last 7 days ──────────────────────────────────────────
   var TZ = 'Europe/Moscow';
   var dayKey = new Intl.DateTimeFormat('en-CA', {
     timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit',
@@ -88,13 +88,8 @@
   var dayLabel = new Intl.DateTimeFormat('en-GB', {
     timeZone: TZ, weekday: 'short', day: 'numeric',
   });
-  var hourOfDay = new Intl.DateTimeFormat('en-GB', {
-    timeZone: TZ, hour: '2-digit', hourCycle: 'h23',
-  });
-
   var chart = document.getElementById('week-chart');
   var bars = document.getElementById('week-bars');
-  var habits = document.getElementById('about-habits');
 
   var renderWeek = function (items) {
     if (!chart || !bars) return;
@@ -129,31 +124,6 @@
     chart.hidden = false;
   };
 
-  var renderHabits = function (items, genre) {
-    if (!habits || !items.length) return;
-    // night, morning, afternoon, evening
-    var buckets = [0, 0, 0, 0];
-    items.forEach(function (item) {
-      var when = new Date(item.endTime);
-      if (!Number.isFinite(when.getTime())) return;
-      var hour = Number(hourOfDay.format(when));
-      if (hour >= 23 || hour < 5) buckets[0] += 1;
-      else if (hour < 12) buckets[1] += 1;
-      else if (hour < 18) buckets[2] += 1;
-      else buckets[3] += 1;
-    });
-
-    var best = 0;
-    buckets.forEach(function (count, index) { if (count > buckets[best]) best = index; });
-    if (!buckets[best]) return;
-
-    var labels = ['at night', 'in the morning', 'in the afternoon', 'in the evening'];
-    var text = 'mostly ' + labels[best];
-    if (genre) text += ' · ' + genre;
-    habits.textContent = text;
-    habits.hidden = false;
-  };
-
   var loadExtras = async function () {
     try {
       var feeds = await Promise.all(STATS_ACCOUNTS.map(function (account) {
@@ -167,21 +137,6 @@
       var merged = [];
       feeds.forEach(function (feed) { merged = merged.concat(feed.items); });
       renderWeek(merged);
-
-      var newest = feeds[0];
-      feeds.forEach(function (feed) {
-        if (newestStreamTime(feed.items) > newestStreamTime(newest.items)) newest = feed;
-      });
-
-      var genre = '';
-      try {
-        var top = await statsGet(newest.account.userId, '/top/artists?range=lifetime&limit=1');
-        var artist = top.items && top.items[0] && top.items[0].artist;
-        genre = artist && artist.genres && artist.genres[0] ? artist.genres[0] : '';
-      } catch (error) {
-        // the line still reads fine without a genre
-      }
-      renderHabits(merged, genre);
     } catch (error) {
       // keep the page as it is
     }
