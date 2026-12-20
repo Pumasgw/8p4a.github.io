@@ -98,7 +98,8 @@
       if (labelEl) labelEl.textContent = 'preview · not found';
       return;
     }
-    if (entered && !userPaused) start();
+    // a recent song waits for a pick; only a live song starts by itself
+    if (song.live && entered && !userPaused) start();
   }
 
   function pickFromPool() {
@@ -260,9 +261,9 @@
 
   audio.addEventListener('timeupdate', paint);
   audio.addEventListener('loadedmetadata', paint);
-  audio.addEventListener('play', function () { setPlaying(true); });
-  audio.addEventListener('pause', function () { setPlaying(false); paint(); });
-  audio.addEventListener('ended', function () { setPlaying(false); paint(); });
+  audio.addEventListener('play', function () { setPlaying(true); window.dispatchEvent(new Event('ken:previewstart')); });
+  audio.addEventListener('pause', function () { setPlaying(false); paint(); window.dispatchEvent(new Event('ken:previewstop')); });
+  audio.addEventListener('ended', function () { setPlaying(false); paint(); window.dispatchEvent(new Event('ken:previewstop')); });
   audio.addEventListener('error', function () {
     if (labelEl) labelEl.textContent = 'preview · not available';
     setPlaying(false);
@@ -271,7 +272,7 @@
   // browsers need one tap on the page before sound can start
   function afterEnter() {
     entered = true;
-    if (current && current.preview && !userPaused && audio.paused) start();
+    if (current && current.live && current.preview && !userPaused && audio.paused) start();
   }
   if (!entered) {
     ['pointerdown', 'touchstart', 'keydown'].forEach(function (type) {
