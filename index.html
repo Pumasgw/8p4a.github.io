@@ -15,10 +15,12 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="views.css" />
+  <link rel="stylesheet" href="player.css" />
   <script src="script.js" defer></script>
   <script src="views.js" defer></script>
   <script src="albums.js" defer></script>
   <script src="extras.js" defer></script>
+  <script src="player.js" defer></script>
 </head>
 <body>
   <div class="enter-overlay" id="enter-overlay" role="button" tabindex="0" aria-label="Press anywhere to enter">
@@ -76,7 +78,18 @@
           <div class="spotify-card" id="spotify-card">
             <div class="section-title-container">
               <h2 class="card-title" id="activity-title">Activity</h2>
-              <span class="activity-note" id="activity-note" hidden></span>
+              <div class="activity-actions">
+                <span class="activity-note" id="activity-note" hidden></span>
+                <button type="button" class="share-song-btn" id="share-song-btn" aria-label="Copy a link to this song" title="Copy a link to this song" hidden>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="18" cy="5" r="2.6" />
+                    <circle cx="6" cy="12" r="2.6" />
+                    <circle cx="18" cy="19" r="2.6" />
+                    <path d="M8.3 10.7l7.4-4.3M8.3 13.3l7.4 4.3" />
+                  </svg>
+                </button>
+                <span class="share-note" id="share-note" role="status" hidden></span>
+              </div>
             </div>
 
             <div class="spotify-container" id="spotify-body" hidden>
@@ -108,6 +121,19 @@
                 <div class="idle-sub" id="idle-sub"></div>
               </div>
             </div>
+          </div>
+
+          <div class="preview-card" id="preview-card" hidden>
+            <button type="button" class="preview-toggle" id="preview-toggle" aria-label="Play preview">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l12 7-12 7V5Z" /></svg>
+            </button>
+            <img class="preview-art" id="preview-art" width="34" height="34" alt="" decoding="async" hidden />
+            <div class="preview-info">
+              <div class="preview-label" id="preview-label">preview</div>
+              <div class="preview-title" id="preview-title"></div>
+            </div>
+            <span class="preview-time" id="preview-time"></span>
+            <div class="preview-track"><div class="preview-fill" id="preview-fill"></div></div>
           </div>
         </div>
       </div>
