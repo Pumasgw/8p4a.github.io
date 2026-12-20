@@ -86,13 +86,6 @@
 
 .week-caption { font-size: 11px; color: var(--text-secondary); }
 
-/* ── listening habits line ────────────────────────────────── */
-.about-habits {
-  margin: 10px 0 0;
-  font-size: 13px;
-  color: var(--text-secondary);
-}
-
 /* phones scroll as one piece, so drop the inner scroll box */
 @media (max-width: 768px) {
   #artists-container,
@@ -101,5 +94,28 @@
     max-height: none;
     overflow-y: visible;
     padding-right: 0;
+  }
+}
+
+/* phones: the four tabs and the refresh button share one row,
+   and the tabs wrap when the screen is too narrow */
+@media (max-width: 768px) {
+  #recent-songs-card .section-title-container {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  #recent-songs-card .card-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-bottom: 0;
+  }
+  #recent-songs-card .view-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+  #recent-songs-card .controls-group {
+    flex: 0 0 auto;
+    transform: none;
   }
 }
