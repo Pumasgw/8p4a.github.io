@@ -44,6 +44,7 @@
     if (toggleBtn) {
       toggleBtn.innerHTML = on ? PAUSE_ICON : PLAY_ICON;
       toggleBtn.setAttribute('aria-label', on ? 'Pause preview' : 'Play preview');
+      toggleBtn.classList.toggle('playing', on);
     }
   }
 
@@ -261,9 +262,9 @@
 
   audio.addEventListener('timeupdate', paint);
   audio.addEventListener('loadedmetadata', paint);
-  audio.addEventListener('play', function () { setPlaying(true); window.dispatchEvent(new Event('ken:previewstart')); });
-  audio.addEventListener('pause', function () { setPlaying(false); paint(); window.dispatchEvent(new Event('ken:previewstop')); });
-  audio.addEventListener('ended', function () { setPlaying(false); paint(); window.dispatchEvent(new Event('ken:previewstop')); });
+  audio.addEventListener('play', function () { setPlaying(true); });
+  audio.addEventListener('pause', function () { setPlaying(false); paint(); });
+  audio.addEventListener('ended', function () { setPlaying(false); paint(); });
   audio.addEventListener('error', function () {
     if (labelEl) labelEl.textContent = 'preview · not available';
     setPlaying(false);
