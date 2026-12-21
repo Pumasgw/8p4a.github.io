@@ -44,7 +44,6 @@
     if (toggleBtn) {
       toggleBtn.innerHTML = on ? PAUSE_ICON : PLAY_ICON;
       toggleBtn.setAttribute('aria-label', on ? 'Pause preview' : 'Play preview');
-      toggleBtn.classList.toggle('playing', on);
     }
   }
 
